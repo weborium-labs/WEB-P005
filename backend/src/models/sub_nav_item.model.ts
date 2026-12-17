@@ -27,6 +27,11 @@ export interface ISubNavItem extends Document {
   page_content: string;
   item_type: SubItemType;
   order: number;
+  /**
+   * Optional explicit destination. Legacy records omit it and the public
+   * header keeps deriving the link from `item_name`; when present it wins.
+   */
+  href?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -62,6 +67,12 @@ const SubNavItemSchema = new Schema<ISubNavItem>(
     order: {
       type: Number,
       default: 0,
+    },
+    // Optional explicit destination; absent on legacy records, which keep the
+    // label-derived link the public header has always used.
+    href: {
+      type: String,
+      trim: true,
     },
   },
   { timestamps: true }

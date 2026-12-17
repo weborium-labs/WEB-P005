@@ -8,7 +8,10 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import Collapse from '@mui/material/Collapse';
 import MenuIcon from '@mui/icons-material/Menu';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
 import Tooltip from '@mui/material/Tooltip';
@@ -22,14 +25,50 @@ import { useAuth } from '../store/auth.store';
 import { logoutRequest } from '../api/auth.api';
 
 const drawerWidth = 240;
-const pages = [
-    { label: 'Overview', path: '/dashboard' },
-    { label: 'Pages', path: '/dashboard/pages' },
-    { label: 'Navigation', path: '/dashboard/navbars' },
-    { label: 'Publications', path: '/dashboard/publications' },
-    { label: 'Glimpses', path: '/dashboard/glimpses' },
-    { label: 'Media', path: '/dashboard/media' },
-    { label: 'Themes', path: '/dashboard/themes' },
+
+/**
+ * Sidebar information architecture, grouped the way a non-technical admin
+ * thinks about the site: content first, then the modules that feed it, then
+ * settings. Every entry points at an existing dashboard route — the groups are
+ * presentation only.
+ */
+type NavEntry =
+    | { kind: 'link'; label: string; path: string }
+    | { kind: 'group'; label: string; children: { label: string; path: string }[] };
+
+const navigation: NavEntry[] = [
+    { kind: 'link', label: 'Overview', path: '/dashboard' },
+    {
+        kind: 'group',
+        label: 'Website Content',
+        children: [
+            { label: 'Pages', path: '/dashboard/pages' },
+            { label: 'Professional Journey', path: '/dashboard/timeline' },
+        ],
+    },
+    {
+        kind: 'group',
+        label: 'Research & Publications',
+        children: [{ label: 'Publications', path: '/dashboard/publications' }],
+    },
+    {
+        kind: 'group',
+        label: 'Media',
+        children: [
+            { label: 'Media Library', path: '/dashboard/media' },
+            { label: 'Gallery / Glimpses', path: '/dashboard/glimpses' },
+        ],
+    },
+    {
+        kind: 'group',
+        label: 'Menus & Navigation',
+        children: [{ label: 'Header nav & dropdowns', path: '/dashboard/navbars' }],
+    },
+    {
+        kind: 'group',
+        label: 'Website Settings',
+        children: [{ label: 'Appearance & Themes', path: '/dashboard/themes' }],
+    },
 ];
 
 interface Props {
@@ -50,6 +89,17 @@ function ResponsiveAppBar(props: Props) {
     const [desktopOpen, setDesktopOpen] = React.useState(true);
     const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
     const [isSigningOut, setIsSigningOut] = React.useState(false);
+    /** Group labels the admin has manually collapsed (all start expanded). */
+    const [collapsedGroups, setCollapsedGroups] = React.useState<Record<string, boolean>>({});
+
+    const isActivePath = (path: string) =>
+        path === '/dashboard'
+            ? location.pathname === path
+            : location.pathname.startsWith(path);
+
+    const toggleGroup = (label: string) => {
+        setCollapsedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+    };
 
     const handleDrawerToggle = () => {
         if (isMobile) {
@@ -128,21 +178,68 @@ function ResponsiveAppBar(props: Props) {
             <Divider />
 
             {/* Navigation Pages */}
-            <List sx={{ flexGrow: 1, py: 1 }}>
-                {pages.map(({ label, path }) => (
-                    <ListItem key={path} disablePadding>
-                        <ListItemButton
-                            selected={
-                                path === '/dashboard'
-                                    ? location.pathname === path
-                                    : location.pathname.startsWith(path)
-                            }
-                            onClick={() => handleNavigate(path)}
-                        >
-                            <ListItemText primary={<Typography>{label}</Typography>} />
-                        </ListItemButton>
-                    </ListItem>
-                ))}
+            <List sx={{ flexGrow: 1, py: 1, overflowY: 'auto' }} aria-label="admin sections">
+                {navigation.map((entry) =>
+                    entry.kind === 'link' ? (
+                        <ListItem key={entry.path} disablePadding>
+                            <ListItemButton
+                                selected={isActivePath(entry.path)}
+                                onClick={() => handleNavigate(entry.path)}
+                            >
+                                <ListItemText primary={<Typography>{entry.label}</Typography>} />
+                            </ListItemButton>
+                        </ListItem>
+                    ) : (
+                        <Box key={entry.label} component="li" sx={{ listStyle: 'none' }}>
+                            <ListItemButton
+                                onClick={() => toggleGroup(entry.label)}
+                                aria-expanded={!collapsedGroups[entry.label]}
+                                sx={{ pt: 1.5, pb: 0.5 }}
+                            >
+                                <ListItemText
+                                    primary={
+                                        <Typography
+                                            variant="overline"
+                                            sx={{ letterSpacing: '0.08em', lineHeight: 1.4 }}
+                                        >
+                                            {entry.label}
+                                        </Typography>
+                                    }
+                                />
+                                {collapsedGroups[entry.label] ? (
+                                    <ExpandMore fontSize="small" color="disabled" />
+                                ) : (
+                                    <ExpandLess fontSize="small" color="disabled" />
+                                )}
+                            </ListItemButton>
+                            <Collapse
+                                in={!collapsedGroups[entry.label]}
+                                timeout="auto"
+                                unmountOnExit
+                            >
+                                <List disablePadding sx={{ pb: 1 }}>
+                                    {entry.children.map((child) => (
+                                        <ListItem key={child.path} disablePadding>
+                                            <ListItemButton
+                                                selected={isActivePath(child.path)}
+                                                onClick={() => handleNavigate(child.path)}
+                                                sx={{ pl: 3 }}
+                                            >
+                                                <ListItemText
+                                                    primary={
+                                                        <Typography variant="body2">
+                                                            {child.label}
+                                                        </Typography>
+                                                    }
+                                                />
+                                            </ListItemButton>
+                                        </ListItem>
+                                    ))}
+                                </List>
+                            </Collapse>
+                        </Box>
+                    ),
+                )}
             </List>
             <Divider />
 
@@ -177,7 +274,7 @@ function ResponsiveAppBar(props: Props) {
                     onClose={handleCloseUserMenu}
                 >
                     <MenuItem onClick={() => { handleCloseUserMenu(); handleNavigate('/dashboard'); }}>
-                        <Typography sx={{ textAlign: 'center' }}>Dashboard</Typography>
+                        <Typography sx={{ textAlign: 'center' }}>Overview</Typography>
                     </MenuItem>
                     <MenuItem onClick={() => { void handleLogout(); }} disabled={isSigningOut}>
                         <Typography sx={{ textAlign: 'center' }}>

@@ -3,8 +3,8 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { ApiError } from "../utils/ApiError.js";
 import { assertObjectId } from "../utils/object-id.js";
-import { NavbarItem } from "../models/navbar_item.model.js";
-import SubNavItem from "../models/sub_nav_item.model.js";
+import { NavbarItem, type INavItem } from "../models/navbar_item.model.js";
+import SubNavItem, { type ISubNavItem } from "../models/sub_nav_item.model.js";
 import type { CreateNavbarsInput, CreateSubNavbarsInput, ReplaceNavbarInput, ReplaceSubNavbarInput } from "../schemas/content.schema.js";
 
 /**
@@ -33,6 +33,7 @@ export const createNavItems = asyncHandler(async (req: Request, res: Response) =
     user_id: ownerId,
     item_name: item.item_name,
     order: item.order ?? index,
+    href: item.href,
     sub_items: [],
   }));
 
@@ -64,11 +65,19 @@ export const getAllNavbars = asyncHandler(async (req: Request, res: Response) =>
 // Replace the editable fields of a navbar item (whitelisted by the schema).
 export const updateNavbar = asyncHandler(async (req: Request, res: Response) => {
   const navbar_id = assertObjectId(req.params.navbar_id, "Navbar item not found.");
-  const { item_name, order } = req.body as ReplaceNavbarInput;
+  const { item_name, order, href } = req.body as ReplaceNavbarInput;
+
+  // `href` is only written when the client sent it, so an older payload
+  // cannot silently clear a link that is already stored.
+  const updates: Partial<Pick<INavItem, "item_name" | "order" | "href">> = {
+    item_name,
+    order,
+  };
+  if (href !== undefined) updates.href = href;
 
   const updatedNavbar = await NavbarItem.findByIdAndUpdate(
     navbar_id,
-    { $set: { item_name, order } },
+    { $set: updates },
     { new: true, runValidators: true }
   );
 
@@ -117,6 +126,7 @@ export const addSubNavItems = asyncHandler(async (req: Request, res: Response) =
     page_content: item.page_content ?? "",
     item_type: item.item_type ?? "navItem",
     order: item.order ?? index,
+    href: item.href,
   }));
 
   const createdSubItems = await SubNavItem.insertMany(preparedSubItems);
@@ -144,11 +154,16 @@ export const getSubNavbarsByNavbar = asyncHandler(async (req: Request, res: Resp
 // Replace the editable fields of a sub-navbar item (whitelisted by the schema).
 export const updateSubNavbar = asyncHandler(async (req: Request, res: Response) => {
   const subnav_id = assertObjectId(req.params.subnav_id, "SubNavbar item not found.");
-  const { item_name, page_content, item_type, order } = req.body as ReplaceSubNavbarInput;
+  const { item_name, page_content, item_type, order, href } = req.body as ReplaceSubNavbarInput;
+
+  const updates: Partial<
+    Pick<ISubNavItem, "item_name" | "page_content" | "item_type" | "order" | "href">
+  > = { item_name, page_content, item_type, order };
+  if (href !== undefined) updates.href = href;
 
   const updatedSub = await SubNavItem.findByIdAndUpdate(
     subnav_id,
-    { $set: { item_name, page_content, item_type, order } },
+    { $set: updates },
     { new: true, runValidators: true }
   );
 

@@ -142,30 +142,40 @@ const Navbar = ({
                       const childLabel = (child.item_name || child.name || child.label || "").trim();
                       if (!childLabel) return null;
                       const childSlug = slugify(childLabel);
+                      // An explicit `href` stored on the record always wins;
+                      // otherwise keep the legacy label-derived destination so
+                      // existing menu items behave exactly as before.
+                      const explicitHref =
+                        typeof child.href === "string" ? child.href.trim() : "";
 
                       return {
                         id: child._id || `sub-${idx}-${cIdx}-${childSlug}`,
                         label: childLabel,
                         href:
-                          childSlug === "publications"
+                          explicitHref ||
+                          (childSlug === "publications"
                             ? "/publications"
                             : childSlug === "glimpses"
                             ? "/glimpses"
-                            : `/page/${childSlug}`,
+                            : `/page/${childSlug}`),
                       };
                     })
                     .filter(Boolean) as NavChild[]
                 : [];
 
+              const explicitTopHref =
+                typeof item.href === "string" ? item.href.trim() : "";
+
               return {
                 id: item._id || `nav-${idx}-${itemSlug}`,
                 label,
                 href:
-                  children.length === 0
+                  explicitTopHref ||
+                  (children.length === 0
                     ? itemSlug === "home"
                       ? "/"
                       : `/${itemSlug}`
-                    : "#",
+                    : "#"),
                 heading: `Explore ${label}`,
                 children: children.length > 0 ? children : undefined,
               };

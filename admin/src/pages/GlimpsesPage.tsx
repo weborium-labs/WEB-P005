@@ -163,10 +163,11 @@ const GlimpsesPage = () => {
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
-            Glimpses
+            Gallery / Glimpses
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Upload and manage gallery images ({glimpses.length}/5 per batch, up to 10 MB each).
+            The photo gallery shown on the public Glimpses page — separate from the reusable Media
+            library. Upload up to 5 images per batch, 10 MB each ({glimpses.length} so far).
           </Typography>
         </Box>
         <Button

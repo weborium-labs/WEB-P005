@@ -8,6 +8,8 @@ export interface SubNavItem {
   page_content: string;
   item_type: SubItemType;
   order: number;
+  /** Explicit destination; absent on legacy records (label-derived link). */
+  href?: string;
 }
 
 export interface NavbarItem {
@@ -15,6 +17,8 @@ export interface NavbarItem {
   user_id: string;
   item_name: string;
   order: number;
+  /** Explicit destination; absent on legacy records (label-derived link). */
+  href?: string;
   sub_items: SubNavItem[];
 }
 
@@ -36,7 +40,7 @@ export const getNavbars = async (
 };
 
 export interface CreateNavbarPayload {
-  items: { item_name: string; order?: number }[];
+  items: { item_name: string; order?: number; href?: string }[];
   user_id: string;
 }
 
@@ -53,6 +57,7 @@ export const createNavbars = async (
 export interface UpdateNavbarPayload {
   item_name: string;
   order: number;
+  href?: string;
 }
 
 export const updateNavbar = async (
@@ -76,6 +81,7 @@ export interface CreateSubNavItemPayload {
     page_content: string;
     item_type: SubItemType;
     order?: number;
+    href?: string;
   }[];
 }
 
@@ -95,6 +101,7 @@ export interface UpdateSubNavItemPayload {
   page_content: string;
   item_type: SubItemType;
   order: number;
+  href?: string;
 }
 
 export const updateSubNavItem = async (

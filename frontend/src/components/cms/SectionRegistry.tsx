@@ -69,7 +69,7 @@ const registry: Record<
     if (Dedicated) return <Dedicated pageSlug={page.slug} />;
     return <GenericList section={section} />;
   },
-  milestones: (page) => <Journey pageSlug={page.slug} />,
+  milestones: () => <Journey />,
   cta: (page) => <ContactSection pageSlug={page.slug} />,
   text: (page, section) => (
     <TextSection pageSlug={page.slug} sectionKey={section.key} />

@@ -14,6 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { getOverviewStats } from "../api/stats.api";
 import { isRequestCanceled, normalizeApiError } from "../api/apiClient";
+import { publicUrlForSlug } from "../lib/publicUrl";
 import type { OverviewStats } from "../types/page";
 
 /**
@@ -75,37 +76,37 @@ const Dashboard = () => {
       title: "Pages",
       count: stats?.pages.total,
       path: "/dashboard/pages",
-      description: "Document-level content: hero, sections, SEO and status.",
+      description: "Website pages, custom pages and global content — content sections, address, SEO and status.",
     },
     {
-      title: "Navigation",
+      title: "Menus & Navigation",
       count: stats ? stats.navigation.navbars + stats.navigation.subnavbars : undefined,
       path: "/dashboard/navbars",
-      description: "Manage top-level menu items and nested sub-navigation.",
+      description: "Header menu items and the dropdowns beneath them.",
     },
     {
       title: "Publications",
       count: stats?.publications,
       path: "/dashboard/publications",
-      description: "Manage journal and conference publication records.",
+      description: "Journal and conference papers shown on the public Publications page.",
     },
     {
-      title: "Glimpses",
+      title: "Gallery / Glimpses",
       count: stats?.glimpses,
       path: "/dashboard/glimpses",
-      description: "Upload and remove gallery images.",
+      description: "Photo gallery shown on the public Glimpses page.",
     },
     {
-      title: "Media",
+      title: "Media library",
       count: stats?.media,
       path: "/dashboard/media",
-      description: "Cloudinary-backed images used across page content.",
+      description: "Reusable images used across page content.",
     },
     {
-      title: "Themes",
+      title: "Appearance & Themes",
       count: stats?.themes.total,
       path: "/dashboard/themes",
-      description: "Colour tokens served to the public site; one theme is active.",
+      description: "Colour themes applied to the whole public site; one theme is active.",
     },
   ];
 
@@ -120,10 +121,10 @@ const Dashboard = () => {
     <Stack spacing={3} sx={{ py: 1 }}>
       <Box>
         <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
-          Dashboard
+          Overview
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Overview of your portfolio content.
+          Everything on the public website at a glance: pages, menus, media and settings.
         </Typography>
         {statusChips}
       </Box>
@@ -216,7 +217,7 @@ const Dashboard = () => {
                       {page.title}
                     </Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>
-                      /{page.slug} · v{page.version}
+                      {publicUrlForSlug(page.slug)} · v{page.version}
                     </Typography>
                   </Box>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>

@@ -30,7 +30,7 @@ const LandingPage = () => {
                 <ResearchInterests pageSlug={PAGE_SLUG} />
                 <SelectedResearch pageSlug={PAGE_SLUG} />
                 <SelectedPatents pageSlug={PAGE_SLUG} />
-                <Journey pageSlug={PAGE_SLUG} />
+                <Journey />
                 <ContactSection pageSlug={PAGE_SLUG} />
             </main>
             <Footer pageSlug="footer" />

@@ -47,6 +47,7 @@ interface NavbarFormState {
   navbarId: string | null;
   item_name: string;
   order: string;
+  href: string;
 }
 
 const EMPTY_NAVBAR_FORM: NavbarFormState = {
@@ -55,6 +56,7 @@ const EMPTY_NAVBAR_FORM: NavbarFormState = {
   navbarId: null,
   item_name: "",
   order: "0",
+  href: "",
 };
 
 interface SubFormState {
@@ -66,6 +68,7 @@ interface SubFormState {
   page_content: string;
   item_type: SubItemType;
   order: string;
+  href: string;
 }
 
 const EMPTY_SUB_FORM: SubFormState = {
@@ -77,6 +80,50 @@ const EMPTY_SUB_FORM: SubFormState = {
   page_content: "",
   item_type: "navItem" as SubItemType,
   order: "0",
+  href: "",
+};
+
+/**
+ * Mirrors `slugify` in `frontend/src/components/Navbar.tsx` so the admin can
+ * show the address a menu item opens when no explicit link is stored — the
+ * public header derives it from the label in that case.
+ */
+const slugify = (text: string) =>
+  (text || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** A stored link wins; otherwise the label-derived destination is shown. */
+const hasExplicitHref = (href?: string): href is string =>
+  typeof href === "string" && href.trim().length > 0;
+
+/** Where a top-level item sends visitors (same rules as the public header). */
+const topLevelDestination = (item: NavbarItem): string => {
+  if (hasExplicitHref(item.href)) return item.href.trim();
+  if (item.sub_items.length > 0) return `Dropdown (${item.sub_items.length} item${item.sub_items.length === 1 ? "" : "s"})`;
+  const slug = slugify(item.item_name);
+  return slug === "home" ? "/" : `/${slug}`;
+};
+
+/** Where a sub-item sends visitors. */
+const subDestination = (sub: SubNavItem): string => {
+  if (hasExplicitHref(sub.href)) return sub.href.trim();
+  const slug = slugify(sub.item_name);
+  if (slug === "publications") return "/publications";
+  if (slug === "glimpses") return "/glimpses";
+  return `/page/${slug}`;
+};
+
+/** Immediate feedback for a hand-typed link, mirroring the backend rules. */
+const hrefError = (href: string): string | null => {
+  const value = href.trim();
+  if (!value) return null;
+  if (value.startsWith("#") || (value.startsWith("/") && !value.startsWith("//"))) return null;
+  if (/^https?:\/\//i.test(value)) return null;
+  return "Use a path starting with /, a #anchor, or a full http(s) URL.";
 };
 
 interface DeleteTarget {
@@ -165,6 +212,7 @@ const NavbarsPage = () => {
       navbarId: navbar._id,
       item_name: navbar.item_name,
       order: String(navbar.order ?? 0),
+      href: navbar.href ?? "",
     });
   };
 
@@ -172,6 +220,12 @@ const NavbarsPage = () => {
     const itemName = navbarForm.item_name.trim();
     if (!itemName) {
       setNavbarFormError("Menu item name is required.");
+      return;
+    }
+    const href = navbarForm.href.trim();
+    const badHref = hrefError(href);
+    if (badHref) {
+      setNavbarFormError(badHref);
       return;
     }
     if (!user && navbarForm.mode === "create") {
@@ -188,11 +242,11 @@ const NavbarsPage = () => {
     const ok = await runMutation(async () => {
       if (navbarForm.mode === "create") {
         await createNavbars({
-          items: [{ item_name: itemName, order }],
+          items: [{ item_name: itemName, order, href }],
           user_id: user!._id,
         });
       } else {
-        await updateNavbar(navbarForm.navbarId!, { item_name: itemName, order });
+        await updateNavbar(navbarForm.navbarId!, { item_name: itemName, order, href });
       }
       await loadNavbarsSilently();
       return navbarForm.mode === "create" ? "Menu item created." : "Menu item updated.";
@@ -234,19 +288,22 @@ const NavbarsPage = () => {
       page_content: sub.page_content,
       item_type: sub.item_type,
       order: String(sub.order ?? 0),
+      href: sub.href ?? "",
     });
   };
 
   const submitSubForm = async () => {
     const itemName = subForm.item_name.trim();
     const pageContent = subForm.page_content.trim();
+    const href = subForm.href.trim();
 
     if (!itemName) {
       setSubFormError("Sub-item name is required.");
       return;
     }
-    if (!pageContent) {
-      setSubFormError("Page content is required.");
+    const badHref = hrefError(href);
+    if (badHref) {
+      setSubFormError(badHref);
       return;
     }
 
@@ -265,6 +322,7 @@ const NavbarsPage = () => {
               page_content: pageContent,
               item_type: subForm.item_type,
               order,
+              href,
             },
           ],
         });
@@ -274,6 +332,7 @@ const NavbarsPage = () => {
           page_content: pageContent,
           item_type: subForm.item_type,
           order,
+          href,
         });
       }
       await loadNavbarsSilently();
@@ -310,10 +369,11 @@ const NavbarsPage = () => {
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
-            Navigation
+            Menus &amp; Navigation
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Manage the site&apos;s top-level menu items and nested sub-navigation.
+            The header menu visitors use: top-level items, the dropdowns beneath them and the order
+            they appear in.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateNavbar} disabled={busy}>
@@ -365,12 +425,17 @@ const NavbarsPage = () => {
             spacing={1}
             sx={{ p: 2, alignItems: { sm: "center" }, justifyContent: "space-between" }}
           >
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                {navbar.item_name}
+            <Box>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  {navbar.item_name}
+                </Typography>
+                <Chip size="small" label={`Position ${navbar.order ?? 0}`} />
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                Opens: {topLevelDestination(navbar)}
               </Typography>
-              <Chip size="small" label={`order ${navbar.order ?? 0}`} />
-            </Stack>
+            </Box>
             <Stack direction="row" spacing={0.5}>
               <Button size="small" startIcon={<AddIcon />} onClick={() => openCreateSub(navbar._id)} disabled={busy}>
                 Add sub-item
@@ -419,9 +484,13 @@ const NavbarsPage = () => {
                 >
                   <ListItemText
                     primary={sub.item_name}
-                    secondary={`order ${sub.order ?? 0}`}
+                    secondary={`Opens ${subDestination(sub)} · position ${sub.order ?? 0}`}
                   />
-                  <Chip size="small" label={sub.item_type} sx={{ mr: 6 }} />
+                  <Chip
+                    size="small"
+                    label={SUB_ITEM_TYPE_LABELS[sub.item_type] ?? sub.item_type}
+                    sx={{ mr: 6 }}
+                  />
                 </ListItem>
               ))}
             </List>
@@ -450,6 +519,16 @@ const NavbarsPage = () => {
               required
               autoFocus
               disabled={busy}
+              helperText="The text shown in the header menu."
+            />
+            <TextField
+              label="Link"
+              value={navbarForm.href}
+              onChange={(e) => setNavbarForm((f) => ({ ...f, href: e.target.value }))}
+              fullWidth
+              disabled={busy}
+              placeholder="/about"
+              helperText="Optional. Where this item opens — a page address such as /research-collaboration, a #anchor or a full URL. Leave empty to keep the address derived from the name."
             />
             <TextField
               label="Order"
@@ -494,16 +573,26 @@ const NavbarsPage = () => {
               required
               autoFocus
               disabled={busy}
+              helperText="The text shown in the dropdown."
             />
             <TextField
               label="Page content"
               value={subForm.page_content}
               onChange={(e) => setSubForm((f) => ({ ...f, page_content: e.target.value }))}
               fullWidth
-              required
               multiline
               minRows={4}
               disabled={busy}
+              helperText="Optional. Only needed by the legacy sub-page readers — a plain menu link can leave this empty."
+            />
+            <TextField
+              label="Link"
+              value={subForm.href}
+              onChange={(e) => setSubForm((f) => ({ ...f, href: e.target.value }))}
+              fullWidth
+              disabled={busy}
+              placeholder="/research-collaboration"
+              helperText="Optional. The real address this item opens. Leave empty to keep the address derived from the name."
             />
             <TextField
               label="Item type"

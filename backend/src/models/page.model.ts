@@ -13,7 +13,7 @@ import { Document, model, Schema, Types } from "mongoose";
 export const SECTION_TYPES = [
   /** Hero banner: headline lines, description, image, CTAs, socials */
   "hero",
-  /** About block: heading, bio, stats, CTA, "latest" list */
+  /** About block: heading, bio, stats, CTA */
   "about",
   /** Research interest cards */
   "interests",

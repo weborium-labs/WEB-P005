@@ -148,7 +148,9 @@ export const MediaPage = () => {
             Media library
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {total} image{total === 1 ? "" : "s"} stored in Cloudinary.
+            Reusable images for the whole website — hero banners, portraits, cards and the header
+            logo. Pick them from any image field with the media picker. {total} image
+            {total === 1 ? "" : "s"} stored in Cloudinary.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)}>

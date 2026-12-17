@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SECTION_TYPES, type ReplacePagePayload } from "../types/page";
+import { isReservedRoute, RESERVED_ROUTE_MESSAGE } from "../lib/websiteRoutes";
 
 /**
  * Client-side validation for the page editor.
@@ -45,6 +46,32 @@ const slugSchema = z
   .min(1, "Slug is required.")
   .max(100, "Slug must be 100 characters or fewer.")
   .regex(SLUG_PATTERN, "Lowercase letters, numbers and hyphens only.");
+
+/**
+ * Immediate, plain-language feedback for a page address — the same rules
+ * `slugSchema` enforces, phrased for the person typing instead of for a log.
+ *
+ * Order matters: reserved-route collisions are reported before the character
+ * rules so a nested address such as `teaching/courses` gets the specific
+ * explanation instead of a generic "invalid characters" message.
+ *
+ * @param takenSlugs slugs already used by other pages (duplicate check)
+ * @param currentSlug the document's own saved slug, so an existing page keeps
+ *   validating while it is left unchanged (skips the reserved-route check)
+ */
+export const slugFieldError = (
+  slug: string,
+  takenSlugs: string[] = [],
+  currentSlug?: string,
+): string | null => {
+  const value = slug.trim();
+  if (!value) return "A page address is required.";
+  if (value.length > 100) return "Keep the address under 100 characters.";
+  if (value !== currentSlug && isReservedRoute(value)) return RESERVED_ROUTE_MESSAGE;
+  if (!SLUG_PATTERN.test(value)) return "Use lowercase letters, numbers and hyphens only.";
+  if (takenSlugs.includes(value)) return "Another page already uses this address.";
+  return null;
+};
 
 const imageSchema = z.object({
   url: absoluteUrlSchema,

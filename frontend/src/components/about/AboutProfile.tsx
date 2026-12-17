@@ -1,7 +1,5 @@
-import Button from "../Button";
-import { ChevronRightIcon } from "../Icons";
 import { usePageSection } from "../../hooks/usePageContent";
-import { resolveHref, resolveList, resolveText } from "../../lib/sectionFallback";
+import { resolveText } from "../../lib/sectionFallback";
 import type { SectionStat } from "../../types/page";
 
 interface AboutProfileProps {
@@ -26,12 +24,6 @@ const DEFAULT_STATS: SectionStat[] = [
     { value: "7", label: "Patents Published" },
 ];
 
-const DEFAULT_LATEST = [
-    "Published new research in leading SCIE-indexed journals.",
-    "Contributed to new research in AI-driven cancer diagnosis and medical imaging.",
-    "Filed new patents focused on AI and IoT-based healthcare solutions.",
-];
-
 /** Standing credentials — the short facts a reader wants before the biography. */
 const CREDENTIALS = [
     { title: "Ph.D., Computer Science", detail: "Shri Mata Vaishno Devi University, Katra" },
@@ -47,10 +39,9 @@ const eyebrow =
 
 /**
  * Biography block: sticky portrait + credentials on the left, the long-form bio
- * with an editorial drop cap, a hairline stat grid and the latest highlights on
- * the right.
+ * and a hairline stat grid on the right.
  *
- * Reads the `about` document's `about` section (bio, stats, latest, CTA) and
+ * Reads the `about` document's `about` section (bio, stats) and
  * its `hero` section (portrait); static defaults render until the API answers.
  */
 const AboutProfile = ({ pageSlug = "about" }: AboutProfileProps) => {
@@ -64,21 +55,6 @@ const AboutProfile = ({ pageSlug = "about" }: AboutProfileProps) => {
 
     const bio = resolveText(section?.description, DEFAULT_BIO);
     const stats: SectionStat[] = section?.stats ?? DEFAULT_STATS;
-    const latestHeading = resolveText(section?.subtitle, "Latest");
-    const latest = resolveList(
-        section?.items,
-        (items) =>
-            items
-                .map((item) => item.title?.trim() || item.description?.trim() || "")
-                .filter(Boolean),
-        DEFAULT_LATEST,
-    );
-    const link = section?.cta
-        ? {
-              label: resolveText(section.cta.label, "View About Me"),
-              href: resolveHref(section.cta.href, "/about"),
-          }
-        : { label: "View About Me", href: "/about" };
 
     const portrait = heroSection?.image?.url || DEFAULT_AVATAR;
     const portraitAlt = heroSection?.image?.alt || DEFAULT_NAME;
@@ -133,7 +109,7 @@ const AboutProfile = ({ pageSlug = "about" }: AboutProfileProps) => {
 
                     <p
                         data-reveal
-                        className="mt-5 text-[16px] leading-[1.75] text-[var(--color-text-body)] first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-[54px] first-letter:font-medium first-letter:leading-[0.82] first-letter:text-[var(--color-primary)]"
+                        className="mt-5 text-[16px] leading-[1.75] text-[var(--color-text-body)]"
                     >
                         {bio}
                     </p>
@@ -157,37 +133,6 @@ const AboutProfile = ({ pageSlug = "about" }: AboutProfileProps) => {
                             </div>
                         ))}
                     </dl>
-
-                    {latest.length > 0 && (
-                        <div data-reveal className="mt-10">
-                            <p className={eyebrow}>{latestHeading}</p>
-                            <ul className="mt-4 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
-                                {latest.map((item) => (
-                                    <li
-                                        key={item}
-                                        className="flex gap-3 py-3.5 text-[15px] leading-snug text-[var(--color-text-body)]"
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className="text-[var(--color-primary)]"
-                                        >
-                                            —
-                                        </span>
-                                        {item}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-
-                    <div data-reveal className="mt-8">
-                        <Button
-                            variant="soft"
-                            text={link.label}
-                            href={link.href}
-                            icon={<ChevronRightIcon />}
-                        />
-                    </div>
                 </div>
             </div>
         </section>

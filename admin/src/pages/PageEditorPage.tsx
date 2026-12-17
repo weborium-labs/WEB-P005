@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -21,18 +21,33 @@ import {
   ArrowBack as ArrowBackIcon,
   Add as AddIcon,
   DeleteOutlined as DeleteOutlineIcon,
+  OpenInNew as OpenInNewIcon,
 } from "@mui/icons-material";
-import { deletePage, getPage, replacePage } from "../api/page.api";
+import { deletePage, getPage, getPages, replacePage } from "../api/page.api";
 import { isRequestCanceled, normalizeApiError } from "../api/apiClient";
 import SectionEditor from "../components/SectionEditor";
 import { SECTION_CONFIG } from "../components/sectionConfig";
 import ConfirmDialog from "../components/ConfirmDialog";
 import FeedbackSnackbar, { type Feedback } from "../components/FeedbackSnackbar";
+import { slugFieldError } from "../validation/page.validation";
+import { publicUrlForSlug } from "../lib/publicUrl";
 import { SECTION_TYPES, type Page, type Section, type SectionType } from "../types/page";
 import { toPagePayload, validatePageDocument } from "../validation/page.validation";
 
 /** Deep clone so the editable draft never aliases the server snapshot. */
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+/** Handed over by the create flow so the editor can explain what just happened. */
+interface EditorNotice {
+  message: string;
+  severity: "success" | "warning";
+}
+
+const readNotice = (state: unknown): EditorNotice | null => {
+  const notice = state as { notice?: string; severity?: EditorNotice["severity"] } | null;
+  if (!notice?.notice) return null;
+  return { message: notice.notice, severity: notice.severity ?? "success" };
+};
 
 const toDraft = (page: Page) => ({
   slug: page.slug,
@@ -71,6 +86,12 @@ const makeSection = (type: SectionType, taken: Set<string>): Section => ({
 export const PageEditorPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  /** Explains a just-completed create flow (success, or a navigation warning). */
+  const [notice, setNotice] = useState<EditorNotice | null>(() =>
+    readNotice(location.state),
+  );
 
   const [page, setPage] = useState<Page | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -85,6 +106,15 @@ export const PageEditorPage = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  /** Opened when Save would change the page's public URL (see `save`). */
+  const [slugConfirmOpen, setSlugConfirmOpen] = useState(false);
+
+  /**
+   * Slugs used by every other page, so a duplicate address is reported while
+   * typing instead of after a failed save. A failed fetch simply leaves the
+   * list empty — the backend check still runs on save.
+   */
+  const [otherSlugs, setOtherSlugs] = useState<string[]>([]);
 
   const pendingNavRef = useRef<string | null>(null);
   /**
@@ -125,6 +155,23 @@ export const PageEditorPage = () => {
     });
     return () => controller.abort();
   }, [load]);
+
+  // Duplicate-address feedback needs every other page's slug; deferred to a
+  // microtask so no state is set synchronously while the effect runs.
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void getPages(controller.signal)
+        .then((list) => {
+          if (!controller.signal.aborted) setOtherSlugs(list.map((entry) => entry.slug));
+        })
+        .catch(() => {
+          /* Duplicates then surface through the server check on save. */
+        });
+    });
+    return () => controller.abort();
+  }, []);
 
   const dirty = useMemo(
     () => Boolean(draft) && JSON.stringify(draft) !== savedSnapshot,
@@ -170,7 +217,8 @@ export const PageEditorPage = () => {
   const updateSections = (sections: Section[]) =>
     updateDraft({ content: { sections: sections.map((section, index) => ({ ...section, order: index })) } });
 
-  const save = async () => {
+  /** Writes the current draft to the API. Call only after validation passed. */
+  const persist = async () => {
     if (!page || !draft) return;
 
     const validation = validatePageDocument(draft);
@@ -210,6 +258,42 @@ export const PageEditorPage = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  /**
+   * Save entry point. A changed slug is a URL change for the public site, so
+   * it is confirmed explicitly (Current URL vs New URL) instead of being
+   * written silently with the rest of the document.
+   */
+  const save = () => {
+    if (!page || !draft) return;
+
+    const validation = validatePageDocument(draft);
+    if (!validation.ok) {
+      setErrors(validation.errors);
+      setFeedback({
+        severity: "error",
+        message: "Fix the highlighted fields before saving.",
+      });
+      return;
+    }
+
+    // Reserved-route and duplicate-address rules live outside the Zod schema
+    // (they need the routing table and the other documents), so they have to
+    // block the save here instead of only decorating the field.
+    const addressError = slugFieldError(draft.slug, otherSlugs, page.slug);
+    if (addressError) {
+      setErrors({});
+      setFeedback({ severity: "error", message: addressError });
+      return;
+    }
+
+    if (draft.slug !== page.slug) {
+      setSlugConfirmOpen(true);
+      return;
+    }
+
+    void persist();
   };
 
   const discard = () => {
@@ -268,6 +352,13 @@ export const PageEditorPage = () => {
   }
 
   const sections = draft.content.sections;
+  /** Live, friendly address feedback — falls back to the save-time error. */
+  const slugError =
+    slugFieldError(
+      draft.slug,
+      otherSlugs.filter((entry) => entry !== page.slug),
+      page.slug,
+    ) ?? errors.slug;
 
   return (
     <Box>
@@ -280,8 +371,12 @@ export const PageEditorPage = () => {
             <Typography variant="h5" sx={{ fontWeight: 700 }}>
               {draft.title || "Untitled page"}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontFamily: "monospace" }}>
-              /{draft.slug} · v{page.version}
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontFamily: "monospace", wordBreak: "break-all" }}
+            >
+              {publicUrlForSlug(draft.slug)} · v{page.version}
             </Typography>
           </Box>
           <Chip
@@ -294,6 +389,21 @@ export const PageEditorPage = () => {
         </Box>
 
         <Box sx={{ display: "flex", gap: 1 }}>
+          <Button
+            variant="outlined"
+            startIcon={<OpenInNewIcon />}
+            disabled={page.status !== "published"}
+            title={
+              page.status === "published"
+                ? "Open the public page"
+                : "Publish this page to view it"
+            }
+            onClick={() =>
+              window.open(publicUrlForSlug(page.slug), "_blank", "noopener,noreferrer")
+            }
+          >
+            View page
+          </Button>
           <Button color="inherit" disabled={!dirty || busy} onClick={() => setDiscardOpen(true)}>
             Discard
           </Button>
@@ -311,6 +421,12 @@ export const PageEditorPage = () => {
           </Button>
         </Box>
       </Box>
+
+      {notice && (
+        <Alert severity={notice.severity} sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+          {notice.message}
+        </Alert>
+      )}
 
       {conflict && (
         <Alert
@@ -335,6 +451,9 @@ export const PageEditorPage = () => {
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Document
               </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Page title, address, visibility and search settings.
+              </Typography>
 
               <TextField
                 size="small"
@@ -349,11 +468,12 @@ export const PageEditorPage = () => {
                 size="small"
                 label="Slug"
                 value={draft.slug}
-                error={Boolean(errors.slug)}
-                helperText={errors.slug ?? "Stable identifier. Renaming updates public URLs."}
-                onChange={(event) =>
-                  updateDraft({ slug: event.target.value.toLowerCase().replace(/\s+/g, "-") })
+                error={Boolean(slugError)}
+                helperText={
+                  slugError ??
+                  `${publicUrlForSlug(draft.slug)} — the address shown to visitors`
                 }
+                onChange={(event) => updateDraft({ slug: event.target.value })}
               />
 
               <TextField
@@ -437,6 +557,10 @@ export const PageEditorPage = () => {
               Add section
             </Button>
           </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2 }}>
+            Each section is one block of the public page. Use the arrows to reorder, the switch to
+            hide it, and the title to recognise what it controls.
+          </Typography>
 
           {Object.keys(errors).some((key) => key.startsWith("content.")) && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -445,9 +569,21 @@ export const PageEditorPage = () => {
           )}
 
           {sections.length === 0 && (
-            <Alert severity="info" sx={{ mb: 2 }}>
-              This page has no sections yet. Add one to start shaping its content.
-            </Alert>
+            <Card variant="outlined" sx={{ textAlign: "center", py: 5, px: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                Your page is ready for content.
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2.5 }}>
+                Start building your page by adding content sections.
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => setAddMenuOpen(true)}
+              >
+                Add First Section
+              </Button>
+            </Card>
           )}
 
           {sections.map((section, index) => (
@@ -481,13 +617,22 @@ export const PageEditorPage = () => {
             <Button
               key={type}
               fullWidth
-              sx={{ justifyContent: "flex-start", textAlign: "left" }}
+              sx={{ justifyContent: "flex-start", textAlign: "left", py: 1 }}
               onClick={() => {
                 updateSections([...sections, makeSection(type, new Set(sections.map((s) => s.key)))]);
                 setAddMenuOpen(false);
               }}
             >
-              {SECTION_CONFIG[type].label}
+              <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.25 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {SECTION_CONFIG[type].label}
+                </Typography>
+                {SECTION_CONFIG[type].summary && (
+                  <Typography variant="caption" color="text.secondary">
+                    {SECTION_CONFIG[type].summary}
+                  </Typography>
+                )}
+              </Box>
             </Button>
           ))}
         </DialogContent>
@@ -534,6 +679,56 @@ export const PageEditorPage = () => {
           pendingNavRef.current = null;
         }}
       />
+
+      {/* ---------------- URL change confirmation ---------------- */}
+      <Dialog
+        open={slugConfirmOpen}
+        onClose={() => setSlugConfirmOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Change Page URL?</DialogTitle>
+        <DialogContent dividers sx={{ display: "grid", gap: 2 }}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Current URL
+            </Typography>
+            <Typography variant="body2" sx={{ fontFamily: "monospace", wordBreak: "break-all" }}>
+              {publicUrlForSlug(page.slug)}
+            </Typography>
+          </Box>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              New URL
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontFamily: "monospace", wordBreak: "break-all", fontWeight: 600 }}
+            >
+              {publicUrlForSlug(draft.slug)}
+            </Typography>
+          </Box>
+          <Alert severity="warning">
+            Bookmarks and shared links to the current address will stop working once the page is
+            saved with the new URL.
+          </Alert>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSlugConfirmOpen(false)} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={busy}
+            onClick={() => {
+              setSlugConfirmOpen(false);
+              void persist();
+            }}
+          >
+            Confirm URL Change
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <FeedbackSnackbar feedback={feedback} onClose={() => setFeedback(null)} />
     </Box>

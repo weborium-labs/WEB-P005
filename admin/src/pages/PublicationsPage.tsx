@@ -26,6 +26,7 @@ import {
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import AddIcon from "@mui/icons-material/Add";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import {
   createPublications,
   deletePublication,
@@ -247,7 +248,8 @@ const PublicationsPage = () => {
             Publications
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Manage journal and conference publication records.
+            Research output shown on the public Publications page — journal and conference papers,
+            newest records first by position.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate} disabled={busy}>
@@ -299,7 +301,7 @@ const PublicationsPage = () => {
                   <TableCell>Title</TableCell>
                   <TableCell>Type</TableCell>
                   <TableCell>Year</TableCell>
-                  <TableCell>Publication</TableCell>
+                  <TableCell>Published in</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -310,12 +312,36 @@ const PublicationsPage = () => {
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {publication.title}
                       </Typography>
+                      {publication.redirect_url && (
+                        <IconButton
+                          size="small"
+                          aria-label={`Open the link for ${publication.title}`}
+                          href={publication.redirect_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          disabled={busy}
+                        >
+                          <OpenInNewIcon fontSize="inherit" />
+                        </IconButton>
+                      )}
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" label={publication.type} />
+                      <Chip
+                        size="small"
+                        label={publication.type === "journal" ? "Journal" : "Conference"}
+                        color={publication.type === "journal" ? "primary" : "secondary"}
+                        variant="outlined"
+                      />
                     </TableCell>
                     <TableCell>{publication.year}</TableCell>
-                    <TableCell>{publication.publication_name}</TableCell>
+                    <TableCell>
+                      <Typography variant="body2">{publication.publication_name}</Typography>
+                      {publication.indexing && (
+                        <Typography variant="caption" color="text.secondary">
+                          {publication.indexing}
+                        </Typography>
+                      )}
+                    </TableCell>
                     <TableCell align="right">
                       <IconButton
                         size="small"

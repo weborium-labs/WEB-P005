@@ -13,6 +13,7 @@ const PublicationsPage = lazy(() => import("./pages/page.index").then((m) => ({ 
 const GlimpsesPage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.GlimpsesPage })));
 const PagesPage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.PagesPage })));
 const PageEditorPage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.PageEditorPage })));
+const TimelinePage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.TimelinePage })));
 const MediaPage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.MediaPage })));
 const ThemesPage = lazy(() => import("./pages/page.index").then((m) => ({ default: m.ThemesPage })));
 
@@ -62,6 +63,7 @@ const App = () => {
               <Route path="/dashboard/glimpses" element={<GlimpsesPage />} />
               <Route path="/dashboard/pages" element={<PagesPage />} />
               <Route path="/dashboard/pages/:slug" element={<PageEditorPage />} />
+              <Route path="/dashboard/timeline" element={<TimelinePage />} />
               <Route path="/dashboard/media" element={<MediaPage />} />
               <Route path="/dashboard/themes" element={<ThemesPage />} />
             </Route>

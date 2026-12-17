@@ -67,12 +67,6 @@ const aboutSection = (order = 1): ISection =>
       { value: "7", label: "Patents Published" },
     ],
     cta: { label: "View About Me", href: "/about" },
-    subtitle: "Latest",
-    items: [
-      { title: "Published new research in leading SCIE-indexed journals." },
-      { title: "Contributed to new research in AI-driven cancer diagnosis and medical imaging." },
-      { title: "Filed new patents focused on AI and IoT-based healthcare solutions." },
-    ],
   });
 
 const journeySection = (key: string, order: number): ISection =>
@@ -202,7 +196,9 @@ const PAGES: SeedPage[] = [
       description: BIO.slice(0, 300),
       keywords: ["About", "Assistant Professor", "PDEU"],
     },
-    sections: [heroSection(0), aboutSection(1), journeySection("journey", 2)],
+    // No journey/timeline section: the homepage document holds the single
+    // shared timeline that the About page renders too.
+    sections: [heroSection(0), aboutSection(1)],
   },
   {
     slug: "contact",

@@ -9,6 +9,28 @@ export const navbarNameSchema = z
   .min(1, "Menu item name is required.")
   .max(120);
 
+/**
+ * Optional explicit destination for a menu record.
+ *
+ * Legacy records have no link at all: the public header derives one from the
+ * label. Setting `href` overrides that derivation, which is what lets a menu
+ * entry point at a custom CMS page's real URL (`/research-collaboration`)
+ * instead of a label-derived guess (`/page/research`).
+ */
+export const navHrefSchema = z
+  .string()
+  .trim()
+  .max(500, "Link must be 500 characters or fewer.")
+  .refine(
+    (value) =>
+      value === "" ||
+      value.startsWith("#") ||
+      (value.startsWith("/") && !value.startsWith("//")) ||
+      /^https?:\/\//i.test(value),
+    { message: "Use a path starting with /, a #anchor, or a full http(s) URL." },
+  )
+  .optional();
+
 /** POST /api/v1/navbars */
 export const createNavbarsSchema = z.object({
   items: z
@@ -16,6 +38,7 @@ export const createNavbarsSchema = z.object({
       z.object({
         item_name: navbarNameSchema,
         order: z.number().int().min(0).max(9999).optional(),
+        href: navHrefSchema,
       }),
     )
     .min(1, "Provide an array of items with at least one item.")
@@ -26,6 +49,7 @@ export const createNavbarsSchema = z.object({
 export const replaceNavbarSchema = z.object({
   item_name: navbarNameSchema,
   order: z.number().int().min(0).max(9999),
+  href: navHrefSchema,
 });
 
 /** POST /api/v1/navbars/:navbar_id/subnavbars */
@@ -38,6 +62,7 @@ export const createSubNavbarsSchema = z.object({
         page_content: z.string().max(100_000).default(""),
         item_type: subItemTypeSchema.default("navItem"),
         order: z.number().int().min(0).max(9999).optional(),
+        href: navHrefSchema,
       }),
     )
     .min(1, "Provide at least one sub-item.")
@@ -50,6 +75,7 @@ export const replaceSubNavbarSchema = z.object({
   page_content: z.string().max(100_000),
   item_type: subItemTypeSchema,
   order: z.number().int().min(0).max(9999),
+  href: navHrefSchema,
 });
 
 /** GET /api/v1/publications — optional filtering + backwards-compatible paging. */

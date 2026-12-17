@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   Divider,
   IconButton,
   Switch,
@@ -354,21 +355,44 @@ export const SectionEditor = ({
   return (
     <Card variant="outlined" sx={{ mb: 2 }}>
       <CardContent>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {config.label}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {section.key}
-            </Typography>
-            {!section.visible && (
-              <Typography variant="caption" color="warning.main">
-                hidden
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            mb: 1,
+            gap: 1,
+          }}
+        >
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, minWidth: 0 }}>
+            <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                {config.label}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {section.key}
+              </Typography>
+              {!section.visible && (
+                <Typography variant="caption" color="warning.main">
+                  hidden
+                </Typography>
+              )}
+            </Box>
+            {config.summary && (
+              <Typography variant="caption" color="text.secondary">
+                {config.summary}
               </Typography>
             )}
+            {config.context && (
+              <Box sx={{ display: "flex", gap: 0.75, alignItems: "center", flexWrap: "wrap" }}>
+                <Typography variant="caption" color="text.secondary">
+                  Where does this appear?
+                </Typography>
+                <Chip size="small" variant="outlined" color="info" label={config.context} />
+              </Box>
+            )}
           </Box>
-          <Box>
+          <Box sx={{ flexShrink: 0 }}>
             <IconButton
               size="small"
               aria-label="Move section up"

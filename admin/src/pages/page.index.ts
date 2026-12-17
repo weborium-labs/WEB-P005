@@ -6,6 +6,7 @@ import PublicationsPage from "./PublicationsPage";
 import GlimpsesPage from "./GlimpsesPage";
 import PagesPage from "./PagesPage";
 import PageEditorPage from "./PageEditorPage";
+import TimelinePage from "./TimelinePage";
 import MediaPage from "./MediaPage";
 import ThemesPage from "./ThemesPage";
 
@@ -19,5 +20,6 @@ export {
   GlimpsesPage,
   PagesPage,
   PageEditorPage,
+  TimelinePage,
   MediaPage,
 };

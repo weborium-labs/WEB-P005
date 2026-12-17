@@ -14,8 +14,6 @@ interface AboutSectionProps {
     stats?: Stat[];
     description?: string;
     cta?: { label: string; href: string };
-    latestTitle?: string;
-    latestItems?: string[];
     className?: string;
 }
 
@@ -28,12 +26,6 @@ const defaultStats: Stat[] = [
     { value: "23+", label: "Conference Papers" },
     { value: "2", label: "Patents Granted" },
     { value: "7", label: "Patents Published" },
-];
-
-const defaultLatest = [
-    "Published new research in leading SCIE-indexed journals.",
-    "Contributed to new research in AI-driven cancer diagnosis and medical imaging.",
-    "Filed new patents focused on AI and IoT-based healthcare solutions.",
 ];
 
 const defaultDescription =
@@ -56,8 +48,6 @@ export const AboutSection = ({
     stats = defaultStats,
     description = defaultDescription,
     cta = { label: "View About Me", href: "/about" },
-    latestTitle = "Latest",
-    latestItems = defaultLatest,
     className = "",
 }: AboutSectionProps) => {
     const resolved = usePageSection(pageSlug, "about");
@@ -70,15 +60,9 @@ export const AboutSection = ({
     const title = section?.heading?.trim() || heading;
     const bio = section?.description?.trim() || description;
     const link = section?.cta ?? cta;
-    const latestHeading = section?.subtitle?.trim() || latestTitle;
     // `stats` present (even empty) in the API payload wins over the defaults;
     // an absent field keeps the static fallback.
     const statCards: Stat[] = section?.stats ?? stats;
-    const latest: string[] = section?.items
-        ? section.items
-              .map((item) => item.title?.trim() || item.description?.trim() || "")
-              .filter(Boolean)
-        : latestItems;
 
     return (
         <section className={`w-full px-3 py-12 sm:px-6 lg:px-12 ${className}`}>
@@ -114,28 +98,6 @@ export const AboutSection = ({
                             icon={<ChevronRightIcon />}
                         />
                     </div>
-                </div>
-
-                {/* "Latest" card tucked behind the main card.
-            Top corners are square so its straight side edges run cleanly out from under
-            the main card; the main card's shadow (z-10) falls across its top. */}
-                <div
-                    data-reveal
-                    className="relative z-0 mx-9 -mt-12 rounded-b-[36px] rounded-t-none bg-[var(--color-surface-raised)] bg-[linear-gradient(90deg,rgba(255,255,255,0.02)_0%,rgba(0,0,0,0.02)_47.08%,rgba(255,255,255,0.02)_100%)] px-6 pb-8 pt-[72px] text-center shadow-[inset_4px_0_4px_0_rgba(255,255,255,0.25),2px_2px_120px_0_rgba(0,0,0,0.12)] sm:mx-12 sm:rounded-b-[48px] lg:mx-[72px] lg:rounded-b-[64px]"
-                >
-                    <h3 className="font-['Google_Sans_Flex',sans-serif] text-[28px] font-medium leading-tight text-[var(--color-text-primary)] sm:text-[32px]">
-                        {latestHeading}
-                    </h3>
-                    <ul className="mt-3 flex flex-col gap-4">
-                        {latest.map((item) => (
-                            <li
-                                key={item}
-                                className="font-['Google_Sans_Flex',sans-serif] text-base leading-tight text-[var(--color-text-secondary)] sm:text-xl"
-                            >
-                                {item}
-                            </li>
-                        ))}
-                    </ul>
                 </div>
             </div>
         </section>

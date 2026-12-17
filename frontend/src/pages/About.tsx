@@ -33,7 +33,7 @@ function About() {
                 <AboutProfile pageSlug={PAGE_SLUG} />
                 <FocusAreas />
                 <Honors />
-                <Journey pageSlug={PAGE_SLUG} />
+                <Journey />
                 {/* The `about` document carries no `cta` section (which would
                     hide the block), so the site-wide call to action comes from
                     the `contact` document — the same copy `/contact` shows. */}

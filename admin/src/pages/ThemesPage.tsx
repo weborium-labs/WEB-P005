@@ -312,10 +312,11 @@ export const ThemesPage = () => {
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            Themes
+            Appearance &amp; Themes
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Colour tokens stored in the database and served to the public site through the API.
+            Colour themes stored in the database and applied to the whole public site through the
+            API — the active theme recolours every page without a rebuild.
           </Typography>
         </Box>
         <Button
