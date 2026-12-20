@@ -287,7 +287,7 @@ const Navbar = ({
       : isActive(href)
       ? "text-[var(--color-secondary)]"
       : "text-[var(--color-text-nav)] hover:text-[var(--color-secondary)]";
-    return `inline-flex items-center gap-1.5 text-[17px] leading-none transition-colors duration-200 ${color}`;
+    return `inline-flex items-center gap-1.5 text-[17px] leading-none transition-colors duration-200`;
   };
 
   const activePanel = navItems.find((i) => i.label === panelItem && i.children);
