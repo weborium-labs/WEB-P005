@@ -280,14 +280,15 @@ const Navbar = ({
 
   const linkClass = (label: string, href: string) => {
     const anyOpen = openDropdown !== null;
-    const color = anyOpen
-      ? openDropdown === label
-        ? "text-[var(--color-text-nav)]"
-        : "text-[var(--color-text-hero)] hover:text-[var(--color-text-nav)]"
-      : isActive(href)
-      ? "text-[var(--color-secondary)]"
-      : "text-[var(--color-text-nav)] hover:text-[var(--color-secondary)]";
-    return `inline-flex items-center gap-1.5 text-[17px] leading-none transition-colors duration-200`;
+    return `inline-flex items-center gap-1.5 text-[17px] leading-none transition-colors duration-200 ${
+      anyOpen
+        ? openDropdown === label
+          ? "text-[var(--color-text-nav)]"
+          : "text-[var(--color-text-hero)] hover:text-[var(--color-text-nav)]"
+        : isActive(href)
+        ? "text-[var(--color-secondary)]"
+        : "text-[var(--color-text-nav)] hover:text-[var(--color-secondary)]"
+    }`;
   };
 
   const activePanel = navItems.find((i) => i.label === panelItem && i.children);
